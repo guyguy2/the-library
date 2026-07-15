@@ -1,5 +1,6 @@
 ---
 name: todoist
+version: 2.0.0
 description: >
   Invoke this skill for any request involving the user's Todoist tasks, to-do list,
   or projects. Handles: adding tasks with due dates/priorities/projects, completing
@@ -40,24 +41,34 @@ description: >
 - `td project health <ref>` - Project health status and recommendations
 - `td project progress <ref>` - Project completion progress
 - `td project join <id>` - Join a shared project
+- `td project reorder <ref> --before/--after/--position` - Reorder personal project among siblings
 - `td label list` - List labels
+- `td section list "Work"` - List sections in project
+- `td section reorder <ref> --project <ref> --before/--after/--position` - Reorder a section
 - `td filter list/view` - Manage and use saved filters
 - `td workspace list` - List workspaces
+- `td workspace use <ref>` - Set default workspace (omit ref in other commands when set)
+- `td folder list` - List workspace folders
 - `td activity` - Activity logs
 - `td notification list` - Notifications
 - `td reminder add` - Task reminders
 - `td stats` - Productivity stats
+- `td config view` - View CLI configuration
 - `td settings view` - User settings
 - `td completion install` - Install shell completions
 - `td view <url>` - View supported Todoist entities/pages by URL
 - `td update` - Self-update the CLI to the latest version
 - `td changelog` - Show recent changelog entries
 - `td doctor` - Diagnose CLI setup and environment issues
+- `td hc search "query"` - Search Todoist Help Center articles
 - `td attachment view <url>` - View/download a file attachment
 - `td auth login/token/status/logout` - Manage authentication
+- `td apps list/view` - List and view registered Todoist developer apps
 - `td backup list/download` - Manage backups
+- `td billing subscription/plan/prices/pricing` - View billing and subscription info (requires `--additional-scopes=billing`)
 - `td skill install/update/uninstall/list` - Manage coding agent skill integrations
 - `td template export-file/export-url/create/import-file/import-id` - Manage project templates
+- `td accounts list/use/current/remove` - Manage stored Todoist accounts (multi-user; `td user` is an alias)
 
 ## Output Formats
 
@@ -78,10 +89,11 @@ Most list commands also support:
 ## Global Options
 
 - `--no-spinner` - Disable loading animations
-- `--progress-jsonl` - Machine-readable progress events (JSONL to stderr)
+- `--progress-jsonl [path]` - Machine-readable progress events (JSONL to stderr or file)
 - `-v, --verbose` - Verbose output to stderr (repeat: -v info, -vv detail, -vvv debug, -vvvv trace)
 - `-q, --quiet` - Suppress success messages (create commands still print the ID)
 - `--accessible` - Add text labels to color-coded output (due:/deadline:/~ prefixes, ★ for favorites). Also: `TD_ACCESSIBLE=1`
+- `--user <ref>` - Run as a specific stored account (id or email); see `td accounts list`
 
 ## References
 
@@ -175,13 +187,19 @@ td task add "Task" --description "Details here" --assignee me
 td task update "task name" --content "New title"
 td task update "task name" --due "next week"
 td task update "task name" --priority p1
+td task update "task name" --no-due                   # remove due date
 td task update "task name" --labels "urgent,review"   # replaces existing labels
+td task update "task name" --no-labels                # remove all labels
 td task update "task name" --description "More details"
 td task update "task name" --deadline "2024-06-01"
 td task update "task name" --no-deadline              # remove deadline
 td task update "task name" --duration 2h
 td task update "task name" --assignee "john@example.com"  # name, email, id:xxx, or "me"
 td task update "task name" --unassign
+td task update "task name" --order 0                  # move to top (0 = top)
+td task update "task name" --uncompletable            # mark as non-completable
+td task update "task name" --completable              # revert to completable
+td task update "task name" --dry-run                  # preview without executing
 
 # Move
 td task move "task name" --project "Personal"
@@ -221,8 +239,13 @@ td project move "Project Name" --to-personal
 td project archived                           # List archived projects
 td project archived-count                     # Count archived projects
 td project permissions "Project Name"         # Show permission mappings by role
+td project reorder "Roadmap" --before "Marketing"  # Reorder personal project among siblings
+td project reorder "Roadmap" --after "Marketing"
+td project reorder "Roadmap" --position 0
 td project join <id>                          # Join a shared project by ID
 td project join <id> --dry-run               # Preview without joining
+td project share "Project Name" alice@example.com             # Invite collaborator
+td project share "Project Name" alice@example.com --role guest --auto-invite
 td project progress "Project Name"            # Show completion progress
 td project progress "Project Name" --json
 td project health "Project Name"              # Show health status and recommendations
@@ -241,9 +264,11 @@ td label create --name "urgent" --color "red"
 td label update "urgent" --color "orange"
 td label delete "urgent" --yes
 td label browse "urgent"                      # Open in browser
+td label rename-shared "oldname" --name "newname"  # Rename a shared label
+td label remove-shared "oldname" --yes              # Remove a shared label
 ```
 
-Note: Shared labels (from collaborative projects) appear in `list` and can be viewed, but cannot be deleted/updated via the standard label commands since they have no ID.
+Note: Shared labels (from collaborative projects) appear in `list` and can be viewed, but cannot be deleted/updated via the standard label commands since they have no ID. Use `rename-shared`/`remove-shared` instead.
 
 ### Comments
 ```bash
@@ -263,6 +288,11 @@ td section list "Work"                        # List sections in project (or --p
 td section list --project "Work"              # Same, using named flag
 td section create --project "Work" --name "In Progress"
 td section update id:123 --name "Done"
+td section reorder "Review" --project "Work" --before "Done"
+td section reorder "Review" --project "Work" --after "In Progress"
+td section reorder --section "Review" --project "Work" --position 0 --dry-run
+td section archive id:123
+td section unarchive id:123
 td section delete id:123 --yes
 td section browse id:123                      # Open in browser
 ```
@@ -281,8 +311,25 @@ td filter browse "Urgent work"                # Open in browser
 ```bash
 td workspace list
 td workspace view "Workspace Name"
+td workspace create --name "Acme"
+td workspace update "Acme" --description "Acme Inc." --dry-run
+td workspace delete "Old WS" --yes
 td workspace projects "Workspace Name"        # or --workspace "Workspace Name"
 td workspace users "Workspace Name" --role ADMIN,MEMBER  # or --workspace "..."
+td workspace user-tasks "Acme" --user alice@example.com
+td workspace activity "Workspace Name"        # members activity (assigned/overdue)
+td workspace insights "Workspace Name"        # health and progress insights
+td workspace use "Workspace Name"             # set default workspace
+td workspace use --clear                      # clear default workspace
+```
+
+### Folders
+```bash
+td folder list "Workspace Name"              # List folders in a workspace
+td folder view "Engineering"                 # View folder details and contained projects
+td folder create "Acme" --name "Engineering" # Create a folder in a workspace
+td folder update "Engineering" --name "Eng"  # Rename/update a folder
+td folder delete "Engineering" --workspace "Acme" --yes
 ```
 
 ### Activity
@@ -303,6 +350,7 @@ td notification view id:123
 td notification read --all --yes              # Mark all as read
 td notification accept id:123                 # Accept share invitation
 td notification reject id:123                 # Reject share invitation
+td notification unread id:123                 # Mark notification as unread
 ```
 
 ### Reminders
@@ -310,8 +358,16 @@ td notification reject id:123                 # Reject share invitation
 td reminder list "task name"                  # or --task "task name"
 td reminder add "task name" --before 30m      # or --task "task name" --before 30m
 td reminder add "task name" --at "2024-01-15 10:00"
+td reminder add "task name" --before 30m --urgent  # iOS full-screen alarm
 td reminder update id:123 --before 1h
 td reminder delete id:123 --yes
+td reminder get id:123                        # Get a single time-based reminder by ID
+
+# Location-based reminders
+td reminder location add "task name"          # Add a location reminder
+td reminder location update id:123
+td reminder location delete id:123
+td reminder location get id:123
 ```
 
 ### Stats
@@ -321,6 +377,13 @@ td stats --json
 td stats goals --daily 10 --weekly 50
 td stats vacation --on                        # Enable vacation mode
 td stats vacation --off                       # Disable vacation mode
+```
+
+### Config
+```bash
+td config view                               # Show CLI config (token masked)
+td config view --json                        # Raw JSON, token masked
+td config view --show-token                  # Include full token
 ```
 
 ### Settings
@@ -358,6 +421,9 @@ td view <url> --limit 25 --ndjson              # Passthrough list options where 
 ```bash
 td update                                    # Update CLI to latest version
 td update --check                            # Check for updates without installing
+td update --channel                          # Show current update channel
+td update switch --pre-release                # Switch to pre-release channel
+td update switch --stable                     # Switch back to stable channel
 ```
 
 ### Changelog
@@ -373,6 +439,17 @@ td doctor --json                             # JSON diagnostic output
 td doctor --offline                          # Skip network checks
 ```
 
+### Help Center (hc)
+```bash
+td hc locales                                # List supported Help Center locales
+td hc locales --json
+td hc locale --set-default pt-br            # Set default Help Center locale
+td hc search "notifications"                 # Search Help Center articles
+td hc search "reminders" --locale pt-br --json
+td hc view id:360000269065                   # View article by id:N, raw ID, or URL
+td hc view https://get.todoist.help/hc/en-us/articles/360000269065
+```
+
 ### Attachments
 ```bash
 td attachment view <url>                     # View or download a file attachment by URL
@@ -382,9 +459,36 @@ td attachment view <url>                     # View or download a file attachmen
 ```bash
 td auth login                                # Authenticate via OAuth
 td auth token <token>                        # Save API token directly
+td auth token view                           # Print stored API token to stdout (for scripts/agents)
 td auth status                               # Show current auth status
 td auth logout                               # Remove saved token
 ```
+
+### Apps
+```bash
+td apps list                                 # List registered Todoist developer apps
+td apps list --json
+td apps view "App Name"                      # View app details by name
+td apps view id:9909                         # View by id:N or raw numeric id
+td apps view id:9909 --include-secrets       # Reveal sensitive values (client id, secret, etc.)
+td apps update id:9909 --add-oauth-redirect https://example.com/callback
+td apps update id:9909 --remove-oauth-redirect https://example.com/callback --yes
+td apps update id:9909 --set-webhook-url https://example.com/webhook
+td apps delete id:9909 --yes                 # Delete a registered app
+```
+Note: requires `td auth login --app-management` scope.
+
+### Billing
+```bash
+td billing                                   # Show subscription overview
+td billing subscription                      # Current subscription status and plan
+td billing subscription --json
+td billing plan                              # Pro plan and billing details
+td billing prices                            # Available Pro and Teams prices
+td billing pricing                           # Current and legacy pricing by version
+td billing pricing --formatted
+```
+Note: requires `td auth login --additional-scopes=billing`
 
 ### Backup
 ```bash
@@ -401,6 +505,17 @@ td skill install                             # Install skill for current agent (
 td skill install claude-code                 # Install for specific agent
 td skill update                              # Update installed skill to latest
 td skill uninstall                           # Uninstall skill for current agent
+```
+
+### Accounts (multi-account)
+```bash
+td accounts list                             # List all stored Todoist accounts
+td accounts use scott@doist.com              # Set default account
+td accounts default scott@doist.com          # Alias for td accounts use
+td accounts current                          # Show active account
+td accounts remove old@example.com           # Remove stored account
+td --user other@example.com task list        # One-off account override
+# Note: td user is an alias for td accounts
 ```
 
 ### Template

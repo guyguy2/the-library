@@ -1,6 +1,6 @@
 ---
-name: gws-gmail
-description: "Gmail: Send, read, and manage email."
+name: gws
+description: "Google Workspace CLI: Gmail, Drive, Calendar, Sheets, Docs, Tasks, Contacts, Chat, and more."
 metadata:
   version: 0.22.5
   openclaw:
@@ -8,18 +8,38 @@ metadata:
     requires:
       bins:
         - gws
-    cliHelp: "gws gmail --help"
+    cliHelp: "gws --help"
 ---
 
-# gmail (v1)
+# gws - Google Workspace CLI
 
 > **PREREQUISITE:** Read `../gws-shared/SKILL.md` for auth, global flags, and security rules. If missing, run `gws generate-skills` to create it.
 
 ```bash
-gws gmail <resource> <method> [flags]
+gws <service> <resource> <method> [flags]
+gws schema <service.resource.method> [--resolve-refs]
 ```
 
-## Helper Commands
+## Services
+
+| Service | Description |
+|---------|-------------|
+| `gmail` | Send, read, and manage email |
+| `drive` | Manage files, folders, and shared drives |
+| `calendar` | Manage calendars and events |
+| `sheets` | Read and write spreadsheets |
+| `docs` | Read and write Google Docs |
+| `slides` | Read and write presentations |
+| `tasks` | Manage task lists and tasks |
+| `people` | Manage contacts and profiles |
+| `chat` | Manage Chat spaces and messages |
+| `forms` | Read and write Google Forms |
+| `keep` | Manage Google Keep notes |
+| `meet` | Manage Google Meet conferences |
+| `classroom` | Manage classes, rosters, and coursework |
+| `admin-reports` | Audit logs and usage reports |
+
+## Gmail Helper Commands
 
 | Command | Description |
 |---------|-------------|
@@ -31,30 +51,16 @@ gws gmail <resource> <method> [flags]
 | [`+read`](../gws-gmail-read/SKILL.md) | Read a message and extract its body or headers |
 | [`+watch`](../gws-gmail-watch/SKILL.md) | Watch for new emails and stream them as NDJSON |
 
-## API Resources
-
-### users
-
-  - `getProfile` — Gets the current user's Gmail profile.
-  - `stop` — Stop receiving push notifications for the given user mailbox.
-  - `watch` — Set up or update a push notification watch on the given user mailbox.
-  - `drafts` — Operations on the 'drafts' resource
-  - `history` — Operations on the 'history' resource
-  - `labels` — Operations on the 'labels' resource
-  - `messages` — Operations on the 'messages' resource
-  - `settings` — Operations on the 'settings' resource
-  - `threads` — Operations on the 'threads' resource
-
 ## Discovering Commands
 
 Before calling any API method, inspect it:
 
 ```bash
-# Browse resources and methods
-gws gmail --help
+# Browse a service's resources and methods
+gws <service> --help
 
 # Inspect a method's required params, types, and defaults
-gws schema gmail.<resource>.<method>
+gws schema <service>.<resource>.<method>
 ```
 
 Use `gws schema` output to build your `--params` and `--json` flags.

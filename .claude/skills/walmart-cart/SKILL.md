@@ -1,16 +1,17 @@
 ---
 name: walmart-cart
-description: Add items to a Walmart shopping cart using browser automation. Use this skill whenever the user wants to add groceries or products to their Walmart cart, do Walmart shopping, buy items on Walmart, or replenish supplies via Walmart. Trigger this skill even if the user just says something like "add these to my Walmart cart" or "do my Walmart shopping". Assumes the user is already logged in to walmart.com (session persists via CloakBrowser profile).
+description: Add items to a Walmart shopping cart using browser automation via AppleScript + Chrome JS injection. Use this skill whenever the user wants to add groceries or products to their Walmart cart, do Walmart shopping, buy items on Walmart, or replenish supplies via Walmart. Trigger this skill even if the user just says something like "add these to my Walmart cart" or "do my Walmart shopping". Assumes the user is already logged in to walmart.com in their regular Google Chrome.
 ---
 
 # Walmart Cart Skill
 
-Add items to a Walmart cart using `walmart_cart.py`, which drives a stealth CloakBrowser (Playwright-based) window. Login session persists via `~/.walmart-cloak-profile`.
+Add items to a Walmart cart using `walmart_cart.applescript`, which drives the user's real, already-running Google Chrome window via AppleScript (no separate automation browser, no CloakBrowser profile). It opens one new tab per item, reads the search results with a JS snippet injected via Chrome's `execute ... javascript` AppleScript command, and clicks "Add to cart" on the best match.
 
 ## Script Location
 
 ```
-/Users/guy/dev/automation/claude-chrome-walmart/walmart_cart.py
+/Users/guy/dev/automation/claude-chrome-walmart/walmart_cart.applescript
+/Users/guy/dev/automation/claude-chrome-walmart/walmart_pick_and_click.js
 ```
 
 ## How to Run
@@ -18,27 +19,42 @@ Add items to a Walmart cart using `walmart_cart.py`, which drives a stealth Cloa
 Pass each item as a separate CLI argument:
 
 ```bash
-python3 /Users/guy/dev/automation/claude-chrome-walmart/walmart_cart.py "hawaiian king rolls" "2% milk"
+osascript /Users/guy/dev/automation/claude-chrome-walmart/walmart_cart.applescript "hawaiian king rolls" "2% milk"
 ```
 
-The script will:
-1. Launch a stealth Chromium window using CloakBrowser (bot-detection bypass)
-2. Use the persistent profile at `~/.walmart-cloak-profile` (preserves login session)
-3. If not logged in, prompt the user to log in manually, then press Enter
-4. Search for each item and pick the product with the highest "Bought X+ times" badge (falls back to first "Add to cart" button)
-5. Click "Add to cart" via JS injection
+The script will, per item:
+1. Open a new tab in the user's existing Chrome window at the Walmart search results page (reuses whatever Walmart login session is already active in that browser)
+2. Wait for the page to load
+3. Run `walmart_pick_and_click.js` in the tab (via `openssl base64` + `eval(atob(...))`, to sidestep AppleScript string-escaping) to find the product with the highest "Bought X+ times" badge
+4. Click that product's "Add to cart" button (falls back to the first "Add to cart" button if no badge is found)
 
-## First Run
+## One-Time Setup
 
-On first run, a browser window opens and the script prompts:
-```
-Not logged in — please log in to walmart.com in the browser window, then press Enter.
-```
-Log in to Walmart, then press Enter. Session is saved and subsequent runs skip this step.
+Required before this script works:
+
+1. In Chrome: **View > Developer > Allow JavaScript from Apple Events** — must be checked, or `execute ... javascript` fails.
+2. macOS will prompt to allow automation of Google Chrome the first time this runs (System Settings > Privacy & Security > Automation). Approve it.
 
 ## Reporting
 
-After running the script, report back using its stdout output in this format:
+The script prints a final report to stdout, one block per item, then a summary line:
+
+```
+[item]
+  Best: [product name]
+  Added: [aria-label of the clicked button]
+
+0/1 items added to cart.
+```
+
+or on failure:
+
+```
+[item]
+  ERROR: [reason]
+```
+
+Report back to the user using this output, in this format:
 
 ```
 Added to cart:
@@ -48,7 +64,7 @@ Could not add:
 - [item] — [reason from script output]
 ```
 
-If the script exits with an error or prints an `ERROR:` line, report that to the user and do not retry automatically.
+If the script exits with an error or reports a CAPTCHA/sign-in wall, report that to the user and do not retry automatically.
 
 ## Item Preferences
 
@@ -58,7 +74,8 @@ Some items have preferred specific product names to search for:
 
 ## Notes
 
-- Do NOT use MCP browser tools (`mcp__claude-in-chrome__*`) for this task - use the script instead.
+- Do NOT use MCP browser tools (`mcp__claude-in-chrome__*`) for this task — use the AppleScript, it drives the user's actual daily-driver Chrome directly.
+- Each run opens a new tab per item and leaves it open — it does not close tabs after adding to cart.
+- The "Bought X+ times" badge is bucketed/capped (e.g. always "5+", not an exact count) and only appears on items tied to the user's own purchase history, not a site-wide popularity metric. When multiple candidates tie at the same bucket, the first one found in page order wins — this is a known precision limit, accepted as good enough.
 - If a CAPTCHA or sign-in wall is reported in the script output, stop and notify the user.
-- The script selects based on "Bought X+ times" count; no manual product selection is needed.
-- CloakBrowser uses a patched Chromium binary with fingerprint spoofing — helps avoid Walmart bot detection.
+- Legacy fallback: `walmart_cart.py` (CloakBrowser/Playwright, separate stealth browser + persistent profile at `~/.walmart-cloak-profile`) still exists in this directory but is no longer the default — only use it if the AppleScript approach is unavailable (e.g. Chrome not installed, running headless/remote).
