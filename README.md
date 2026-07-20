@@ -270,6 +270,21 @@ just search "keyword"
 | **Justfile**    | Terminal access without an interactive session |
 | **The Library** | Distribution across devices, teams, and agents |
 
+## Related Tools
+
+**`advai`** (`brew install advai-cli`) is a compiled CLI with an overlapping but distinct job. Where The Library is a catalog + push/pull workflow, `advai skill install/sync` is a fan-out mechanism: it syncs one skill into 50+ built-in agent-platform skill directories (Claude Code, Antigravity, Grok, Cursor, Windsurf, and more), via symlink or copy, with per-platform path overrides.
+
+|                        | The Library                          | `advai skill`                          |
+| ---------------------- | ------------------------------------- | --------------------------------------- |
+| Catalog                | `library.yaml`, browsable, searchable | none — install per-repo                |
+| Types                  | skills, agents, prompts               | skills only                             |
+| Dependencies           | typed (`skill:`, `agent:`, `prompt:`) | none                                    |
+| Push back to source    | yes (`/library push`)                 | no                                      |
+| Platform targets       | `.claude/skills\|agents\|commands/`   | 50+ built-in (Claude Code, Grok, Antigravity, Cursor, etc.) |
+| Sync mode               | copy (agent-driven)                   | symlink or copy (deterministic)         |
+
+If you only target Claude Code, The Library alone is enough. If you run skills across multiple agent platforms (e.g. Claude Code + Antigravity + Grok), use The Library as the catalog and curation layer, and have it shell out to `advai skill sync --platform <key>` (repeatable flag) for the actual multi-platform fan-out instead of hand-rolling path logic.
+
 ## Master Agentic Coding
 > Prepare for the future of software engineering
 

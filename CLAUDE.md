@@ -63,3 +63,9 @@ After forking and cloning, update the `## Variables` section in `SKILL.md`:
 - `LIBRARY_REPO_URL` - your fork's git URL
 - `LIBRARY_YAML_PATH` - defaults to `~/.claude/skills/library/library.yaml`
 - `LIBRARY_SKILL_DIR` - defaults to `~/.claude/skills/library/`
+
+## Related Tool: advai
+
+`advai` (`brew install advai-cli`) is a separate compiled CLI that overlaps with this repo's distribution role. `advai skill install/sync` fans a skill out to 50+ built-in agent-platform skill directories (Claude Code, Antigravity, Grok, Cursor, etc.) via symlink or copy, with per-platform path overrides. It has no catalog file, no typed dependencies, and no push-back-to-source workflow - it only manages skills, not agents/prompts.
+
+The Library's `default_dirs` in `library.yaml` only targets `.claude/skills|agents|commands/`. If a user needs a skill synced to non-Claude-Code platforms, prefer shelling out to `advai skill sync --platform <key>` from the `use`/`sync` cookbooks rather than hand-rolling multi-platform path logic here. Keep `library.yaml` as the catalog/curation layer; let `advai` do the fan-out mechanics when multiple agent platforms are in play.
