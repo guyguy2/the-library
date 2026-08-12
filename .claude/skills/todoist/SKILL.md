@@ -1,6 +1,6 @@
 ---
 name: todoist
-version: 2.0.0
+version: 3.1.7
 description: >
   Invoke this skill for any request involving the user's Todoist tasks, to-do list,
   or projects. Handles: adding tasks with due dates/priorities/projects, completing
@@ -141,6 +141,8 @@ td upcoming --any-assignee           # Include tasks assigned to others
 td completed                         # Completed today
 td completed --since 2024-01-01 --until 2024-01-31
 td completed --project "Work"        # Filter by project
+td completed --search "meeting notes"  # Search completed tasks by query
+td completed list                    # Same as `td completed` (explicit subcommand form)
 ```
 
 ### Quick Add (human shorthand)
@@ -171,6 +173,7 @@ td task list --parent "Parent task"
 
 # View, complete, uncomplete
 td task view "task name"
+td task view "task name" --include-children  # List direct subtasks, flag which have their own
 td task complete "task name"
 td task complete id:123456
 td task complete "task name" --forever  # Stop recurrence
@@ -182,6 +185,8 @@ td task add "Task" --deadline "2024-03-01" --project "Work"
 td task add "Task" --duration 1h --section "Planning" --project "Work"
 td task add "Task" --labels "urgent,review" --parent "Parent task"
 td task add "Task" --description "Details here" --assignee me
+echo "Details here" | td task add "Task" --stdin      # Read description from stdin
+td task add "Task" --json                             # Output created task as JSON
 
 # Update
 td task update "task name" --content "New title"
@@ -200,6 +205,7 @@ td task update "task name" --order 0                  # move to top (0 = top)
 td task update "task name" --uncompletable            # mark as non-completable
 td task update "task name" --completable              # revert to completable
 td task update "task name" --dry-run                  # preview without executing
+td task update "task name" --json                     # output updated task as JSON
 
 # Move
 td task move "task name" --project "Personal"
@@ -223,9 +229,17 @@ td task browse "task name"                    # Open in browser
 td project list
 td project list --personal                    # Personal projects only
 td project view "Project Name"
+td project view "Project Name" --include-children  # List direct sub-projects, flag which have their own
 td project collaborators "Project Name"
 td project create --name "New Project" --color "blue"
+td project create --name "New Project" --parent "Parent Project" --view-style board
+td project create --name "New Project" --description "Notes" --json
 td project update "Project Name" --favorite
+td project update "Project Name" --no-favorite
+td project update "Project Name" --folder "Engineering"      # workspace projects only
+td project update "Project Name" --no-folder
+td project update "Project Name" --parent "Parent Project"   # re-nest under a personal parent project
+td project update "Project Name" --no-parent                 # move to top level
 td project archive "Project Name"
 td project unarchive "Project Name"
 td project delete "Project Name" --yes
@@ -246,6 +260,7 @@ td project join <id>                          # Join a shared project by ID
 td project join <id> --dry-run               # Preview without joining
 td project share "Project Name" alice@example.com             # Invite collaborator
 td project share "Project Name" alice@example.com --role guest --auto-invite
+td project share "Project Name" alice@example.com --message "Join us"
 td project progress "Project Name"            # Show completion progress
 td project progress "Project Name" --json
 td project health "Project Name"              # Show health status and recommendations
@@ -261,7 +276,10 @@ td label list                                 # Lists personal + shared labels
 td label view "urgent"                        # View label details and tasks
 td label view "team-review"                   # Works for shared labels too
 td label create --name "urgent" --color "red"
+td label create --name "urgent" --color "red" --favorite
 td label update "urgent" --color "orange"
+td label update "urgent" --favorite
+td label update "urgent" --no-favorite
 td label delete "urgent" --yes
 td label browse "urgent"                      # Open in browser
 td label rename-shared "oldname" --name "newname"  # Rename a shared label
@@ -276,6 +294,8 @@ td comment list --task "task name"
 td comment list --project "Project Name" -P   # Project comments
 td comment add --task "task name" --content "Comment text"
 td comment add --task "task name" --content "See attached" --file ./report.pdf
+td comment add --task "task name" --file ./report.pdf --file-name "Report.pdf"
+echo "Comment text" | td comment add --task "task name" --stdin
 td comment view id:123                        # View full comment
 td comment update id:123 --content "Updated text"
 td comment delete id:123 --yes
@@ -287,6 +307,7 @@ td comment browse id:123                      # Open in browser
 td section list "Work"                        # List sections in project (or --project "Work")
 td section list --project "Work"              # Same, using named flag
 td section create --project "Work" --name "In Progress"
+td section create --project "Work" --name "In Progress" --description "WIP items"
 td section update id:123 --name "Done"
 td section reorder "Review" --project "Work" --before "Done"
 td section reorder "Review" --project "Work" --after "In Progress"
@@ -301,8 +322,11 @@ td section browse id:123                      # Open in browser
 ```bash
 td filter list
 td filter create --name "Urgent work" --query "p1 & #Work"
+td filter create --name "Urgent work" --query "p1 & #Work" --color "red" --favorite
 td filter view "Urgent work"                  # Show tasks matching filter (alias: show)
 td filter update "Urgent work" --query "p1 & #Work & today"
+td filter update "Urgent work" --favorite
+td filter update "Urgent work" --no-favorite
 td filter delete "Urgent work" --yes
 td filter browse "Urgent work"                # Open in browser
 ```
@@ -312,7 +336,11 @@ td filter browse "Urgent work"                # Open in browser
 td workspace list
 td workspace view "Workspace Name"
 td workspace create --name "Acme"
+td workspace create --name "Acme" --link-sharing --guest-access --domain "acme.com"
 td workspace update "Acme" --description "Acme Inc." --dry-run
+td workspace update "Acme" --no-link-sharing --no-guest-access
+td workspace update "Acme" --domain-discovery --restrict-email-domains
+td workspace update "Acme" --collapsed                       # collapse in UI
 td workspace delete "Old WS" --yes
 td workspace projects "Workspace Name"        # or --workspace "Workspace Name"
 td workspace users "Workspace Name" --role ADMIN,MEMBER  # or --workspace "..."
@@ -328,6 +356,7 @@ td workspace use --clear                      # clear default workspace
 td folder list "Workspace Name"              # List folders in a workspace
 td folder view "Engineering"                 # View folder details and contained projects
 td folder create "Acme" --name "Engineering" # Create a folder in a workspace
+td folder create "Acme" --name "Engineering" --child-order 0
 td folder update "Engineering" --name "Eng"  # Rename/update a folder
 td folder delete "Engineering" --workspace "Acme" --yes
 ```
@@ -345,7 +374,9 @@ td activity --by me
 ```bash
 td notification list
 td notification list --unread
+td notification list --read
 td notification list --type "item_assign"
+td notification list --limit 20 --offset 10
 td notification view id:123
 td notification read --all --yes              # Mark all as read
 td notification accept id:123                 # Accept share invitation
@@ -359,6 +390,7 @@ td reminder list "task name"                  # or --task "task name"
 td reminder add "task name" --before 30m      # or --task "task name" --before 30m
 td reminder add "task name" --at "2024-01-15 10:00"
 td reminder add "task name" --before 30m --urgent  # iOS full-screen alarm
+td reminder add "task name" --before 30m --no-urgent
 td reminder update id:123 --before 1h
 td reminder delete id:123 --yes
 td reminder get id:123                        # Get a single time-based reminder by ID
@@ -392,6 +424,11 @@ td settings view
 td settings view --json
 td settings update --timezone "America/New_York"
 td settings update --time-format 24 --date-format intl
+td settings update --start-day monday --next-week monday
+td settings update --theme dark --start-page today
+td settings update --auto-reminder 30
+td settings update --reminder-push on --reminder-desktop off --reminder-email off
+td settings update --completed-sound-desktop on --completed-sound-mobile off
 td settings themes                            # List available themes
 ```
 
@@ -458,7 +495,13 @@ td attachment view <url>                     # View or download a file attachmen
 ### Auth
 ```bash
 td auth login                                # Authenticate via OAuth
+td auth login --read-only                    # Request read-only scopes
+td auth login --no-browser-open              # Print auth URL instead of opening browser
+td auth login --additional-scopes=app-management,backups
+td auth login --callback-port 8080           # Override the local OAuth callback port
+td auth login --credential-store plaintext   # Store credential as plaintext instead of system keychain
 td auth token <token>                        # Save API token directly
+td auth token <token> --credential-store plaintext
 td auth token view                           # Print stored API token to stdout (for scripts/agents)
 td auth status                               # Show current auth status
 td auth logout                               # Remove saved token
@@ -471,6 +514,7 @@ td apps list --json
 td apps view "App Name"                      # View app details by name
 td apps view id:9909                         # View by id:N or raw numeric id
 td apps view id:9909 --include-secrets       # Reveal sensitive values (client id, secret, etc.)
+td apps update id:9909 --name "My Renamed App" --description "New blurb"
 td apps update id:9909 --add-oauth-redirect https://example.com/callback
 td apps update id:9909 --remove-oauth-redirect https://example.com/callback --yes
 td apps update id:9909 --set-webhook-url https://example.com/webhook
@@ -521,10 +565,11 @@ td --user other@example.com task list        # One-off account override
 ### Template
 ```bash
 td template export-file "Project Name"       # Export project as CSV template file
+td template export-file "Project Name" --relative-dates --output ./template.csv
 td template export-url "Project Name"        # Export project as shareable template URL
-td template create                           # Create new project from template file
-td template import-file "Project Name"       # Import template CSV into existing project
-td template import-id "Project Name"         # Import template by ID into existing project
+td template create --name "New Project" --file ./template.csv
+td template import-file "Project Name" --file ./template.csv
+td template import-id "Project Name" --template-id 12345 --locale en
 ```
 
 ## Examples
