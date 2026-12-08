@@ -31,6 +31,10 @@ library:
       description: Use when interacting with Gmail, Google Drive, Google Calendar, or any other Google Workspace service using the gws CLI - read/send email, list/search Drive files, create/query calendar events, check inbox, manage labels, upload files, reply to threads, or run cross-service workflows like standup reports, meeting prep, or weekly digests
       source: /Users/guy/dev/ai/ai-tools/gws/.claude/skills/gws/SKILL.md
 
+    - name: lastpass-cli
+      description: Search, read, create, edit and delete entries and secure notes in the user's LastPass vault using the lpass CLI. Use when the user mentions LastPass or lpass, or asks to find, fetch, store or update a password, login, or secure note. Covers login (user must authenticate), safe retrieval without printing secrets, and discovery via lpass --help and man lpass.
+      source: /Users/guy/.claude/skills/lastpass-cli/SKILL.md
+
     - name: planf3
       description: Creates a concise engineering implementation plan based on user requirements and saves it to specs directory. Use when the user wants to write or build an implementation plan, produce an HTML plan artifact, or structure a project spec with visual identity.
       source: /Users/guy/dev/learning/idd/planf3/.claude/skills/planf3/SKILL.md
